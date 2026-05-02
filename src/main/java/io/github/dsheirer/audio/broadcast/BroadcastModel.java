@@ -20,6 +20,7 @@ package io.github.dsheirer.audio.broadcast;
 
 import io.github.dsheirer.alias.AliasModel;
 import io.github.dsheirer.alias.id.broadcast.BroadcastChannel;
+import io.github.dsheirer.audio.AudioSegment;
 import io.github.dsheirer.icon.IconModel;
 import io.github.dsheirer.preference.UserPreferences;
 import io.github.dsheirer.properties.SystemProperties;
@@ -328,6 +329,47 @@ public class BroadcastModel extends AbstractTableModel implements Listener<Audio
         }
 
         mRecordingQueue.add(audioRecording);
+    }
+
+    /**
+     * Receives a real-time AudioSegment and dispatches it to any matching broadcasters that consume
+     * AudioSegments directly (e.g. PCM-over-LAN).  The caller (typically AudioSegmentBroadcaster) has
+     * already incremented the consumer count once for this listener; we increment again per broadcaster
+     * we forward to and decrement once when done.
+     */
+    public void onAudioSegment(AudioSegment audioSegment)
+    {
+        if(audioSegment == null)
+        {
+            return;
+        }
+
+        try
+        {
+            if(!audioSegment.getBroadcastChannels().isEmpty())
+            {
+                for(BroadcastChannel broadcastChannel : audioSegment.getBroadcastChannels())
+                {
+                    String channelName = broadcastChannel.getChannelName();
+
+                    if(channelName != null)
+                    {
+                        AbstractAudioBroadcaster audioBroadcaster = getBroadcaster(channelName);
+
+                        if(audioBroadcaster instanceof IAudioSegmentBroadcaster segmentBroadcaster)
+                        {
+                            audioSegment.incrementConsumerCount();
+                            segmentBroadcaster.receiveAudioSegment(audioSegment);
+                        }
+                    }
+                }
+            }
+        }
+        finally
+        {
+            //Release this listener's consumer reference
+            audioSegment.decrementConsumerCount();
+        }
     }
 
     /**
