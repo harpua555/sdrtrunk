@@ -332,8 +332,9 @@ public class BroadcastModel extends AbstractTableModel implements Listener<Audio
     }
 
     /**
-     * Receives a real-time AudioSegment and dispatches it to any matching broadcasters that consume
-     * AudioSegments directly (e.g. PCM-over-LAN).  The caller (typically AudioSegmentBroadcaster) has
+     * Receives a real-time AudioSegment and dispatches it to all IAudioSegmentBroadcaster instances
+     * (e.g. PCM-over-LAN).  These broadcasters receive ALL decoded audio segments regardless of alias
+     * broadcast channel configuration, since they stream raw audio continuously.  The caller has
      * already incremented the consumer count once for this listener; we increment again per broadcaster
      * we forward to and decrement once when done.
      */
@@ -346,22 +347,12 @@ public class BroadcastModel extends AbstractTableModel implements Listener<Audio
 
         try
         {
-            if(!audioSegment.getBroadcastChannels().isEmpty())
+            for(AbstractAudioBroadcaster broadcaster : mBroadcasterMap.values())
             {
-                for(BroadcastChannel broadcastChannel : audioSegment.getBroadcastChannels())
+                if(broadcaster instanceof IAudioSegmentBroadcaster segmentBroadcaster)
                 {
-                    String channelName = broadcastChannel.getChannelName();
-
-                    if(channelName != null)
-                    {
-                        AbstractAudioBroadcaster audioBroadcaster = getBroadcaster(channelName);
-
-                        if(audioBroadcaster instanceof IAudioSegmentBroadcaster segmentBroadcaster)
-                        {
-                            audioSegment.incrementConsumerCount();
-                            segmentBroadcaster.receiveAudioSegment(audioSegment);
-                        }
-                    }
+                    audioSegment.incrementConsumerCount();
+                    segmentBroadcaster.receiveAudioSegment(audioSegment);
                 }
             }
         }

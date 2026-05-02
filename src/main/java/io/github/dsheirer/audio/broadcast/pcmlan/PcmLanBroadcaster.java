@@ -203,7 +203,7 @@ public class PcmLanBroadcaster extends AbstractAudioBroadcaster<PcmLanConfigurat
                 while(active.nextBufferIndex < total)
                 {
                     float[] buffer = active.segment.getAudioBuffer(active.nextBufferIndex++);
-                    writePcm(buffer);
+                    writePcm(resample(buffer));
                 }
             }
             catch(IOException ioe)
@@ -362,6 +362,36 @@ public class PcmLanBroadcaster extends AbstractAudioBroadcaster<PcmLanConfigurat
         {
             try { s.close(); } catch(IOException ignore) {}
         }
+    }
+
+    private float[] resample(float[] input)
+    {
+        int targetRate = getBroadcastConfiguration().getOutputSampleRate();
+        if(targetRate == 8000 || targetRate <= 0)
+        {
+            return input;
+        }
+
+        int inputLength = input.length;
+        int outputLength = (int)Math.ceil(inputLength * (double)targetRate / 8000.0);
+        if(outputLength <= 0)
+        {
+            return input;
+        }
+
+        float[] output = new float[outputLength];
+        double ratio = 8000.0 / targetRate;
+
+        for(int i = 0; i < outputLength; i++)
+        {
+            double srcIndex = i * ratio;
+            int index0 = (int)srcIndex;
+            int index1 = Math.min(index0 + 1, inputLength - 1);
+            float fraction = (float)(srcIndex - index0);
+            output[i] = input[index0] * (1.0f - fraction) + input[index1] * fraction;
+        }
+
+        return output;
     }
 
     private static class ActiveSegment

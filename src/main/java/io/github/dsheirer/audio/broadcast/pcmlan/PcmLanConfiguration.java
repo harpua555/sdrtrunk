@@ -23,6 +23,8 @@ import io.github.dsheirer.audio.broadcast.BroadcastConfiguration;
 import io.github.dsheirer.audio.broadcast.BroadcastFormat;
 import io.github.dsheirer.audio.broadcast.BroadcastServerType;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 
 /**
  * Configuration for the PCM-over-LAN broadcaster.  Streams raw 16-bit signed little-endian mono PCM samples
@@ -31,6 +33,9 @@ import javafx.beans.binding.Bindings;
  */
 public class PcmLanConfiguration extends BroadcastConfiguration
 {
+    private static final int NATIVE_SAMPLE_RATE = 8000;
+    private final IntegerProperty mOutputSampleRate = new SimpleIntegerProperty(NATIVE_SAMPLE_RATE);
+
     public PcmLanConfiguration()
     {
         this(BroadcastFormat.PCM_S16LE);
@@ -44,6 +49,22 @@ public class PcmLanConfiguration extends BroadcastConfiguration
         mValid.bind(Bindings.and(Bindings.isNotNull(mHost), Bindings.greaterThan(mPort, 0)));
     }
 
+    @JacksonXmlProperty(isAttribute = true, localName = "output_sample_rate")
+    public int getOutputSampleRate()
+    {
+        return mOutputSampleRate.get();
+    }
+
+    public void setOutputSampleRate(int rate)
+    {
+        mOutputSampleRate.set(rate);
+    }
+
+    public IntegerProperty outputSampleRateProperty()
+    {
+        return mOutputSampleRate;
+    }
+
     @Override
     public BroadcastConfiguration copyOf()
     {
@@ -53,6 +74,7 @@ public class PcmLanConfiguration extends BroadcastConfiguration
         copy.setPort(getPort());
         copy.setDelay(getDelay());
         copy.setMaximumRecordingAge(getMaximumRecordingAge());
+        copy.setOutputSampleRate(getOutputSampleRate());
         copy.setEnabled(false);
         return copy;
     }

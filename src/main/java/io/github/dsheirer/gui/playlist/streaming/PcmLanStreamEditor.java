@@ -39,6 +39,7 @@ public class PcmLanStreamEditor extends AbstractBroadcastEditor<PcmLanConfigurat
     private GridPane mEditorPane;
     private TextField mHostTextField;
     private IntegerTextField mPortTextField;
+    private IntegerTextField mOutputSampleRateTextField;
 
     public PcmLanStreamEditor(PlaylistManager playlistManager)
     {
@@ -58,16 +59,19 @@ public class PcmLanStreamEditor extends AbstractBroadcastEditor<PcmLanConfigurat
 
         getHostTextField().setDisable(item == null);
         getPortTextField().setDisable(item == null);
+        getOutputSampleRateTextField().setDisable(item == null);
 
         if(item != null)
         {
             getHostTextField().setText(item.getHost());
             getPortTextField().set(item.getPort());
+            getOutputSampleRateTextField().set(item.getOutputSampleRate());
         }
         else
         {
             getHostTextField().setText(null);
             getPortTextField().set(0);
+            getOutputSampleRateTextField().set(8000);
         }
 
         modifiedProperty().set(false);
@@ -81,6 +85,10 @@ public class PcmLanStreamEditor extends AbstractBroadcastEditor<PcmLanConfigurat
         {
             configuration.setHost(getHostTextField().getText());
             configuration.setPort(getPortTextField().get());
+            if(configuration instanceof PcmLanConfiguration pcmConfig)
+            {
+                pcmConfig.setOutputSampleRate(getOutputSampleRateTextField().get());
+            }
         }
         super.save();
     }
@@ -141,14 +149,23 @@ public class PcmLanStreamEditor extends AbstractBroadcastEditor<PcmLanConfigurat
             GridPane.setConstraints(getPortTextField(), 3, 2);
             mEditorPane.getChildren().add(getPortTextField());
 
+            Label rateLabel = new Label("Output Rate (Hz)");
+            GridPane.setHalignment(rateLabel, HPos.RIGHT);
+            GridPane.setConstraints(rateLabel, 0, 3);
+            mEditorPane.getChildren().add(rateLabel);
+
+            GridPane.setConstraints(getOutputSampleRateTextField(), 1, 3);
+            mEditorPane.getChildren().add(getOutputSampleRateTextField());
+
             TextArea info = new TextArea(
-                "Streams 16-bit signed little-endian mono PCM at 8 kHz to the configured TCP listener.\n" +
-                "SDRTrunk acts as the TCP client; the remote process must be the TCP server.\n" +
-                "For OpenToneDetect, set lan_stream.source_sample_rate: 8000 in the OTD config.");
+                "Streams 16-bit signed little-endian mono PCM to the configured TCP listener.\n" +
+                "Output Rate controls the sample rate of the streamed audio. Default 8000 Hz (native passthrough).\n" +
+                "Set to match the receiver's expected rate (e.g. 12000 for OpenToneDetect at 12 kHz).\n" +
+                "SDRTrunk acts as the TCP client; the remote process must be the TCP server.");
             info.setEditable(false);
             info.setWrapText(true);
             info.setPrefRowCount(4);
-            GridPane.setConstraints(info, 0, 3, 4, 1);
+            GridPane.setConstraints(info, 0, 4, 4, 1);
             mEditorPane.getChildren().add(info);
         }
 
@@ -175,5 +192,16 @@ public class PcmLanStreamEditor extends AbstractBroadcastEditor<PcmLanConfigurat
             mPortTextField.textProperty().addListener(mEditorModificationListener);
         }
         return mPortTextField;
+    }
+
+    private IntegerTextField getOutputSampleRateTextField()
+    {
+        if(mOutputSampleRateTextField == null)
+        {
+            mOutputSampleRateTextField = new IntegerTextField();
+            mOutputSampleRateTextField.setDisable(true);
+            mOutputSampleRateTextField.textProperty().addListener(mEditorModificationListener);
+        }
+        return mOutputSampleRateTextField;
     }
 }
